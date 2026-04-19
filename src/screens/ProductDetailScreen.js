@@ -1,21 +1,39 @@
-import React, { useState } from 'react';
+import React, { useState, useContext } from 'react';
 import { 
-  View, Text, StyleSheet, Image, TouchableOpacity, ScrollView, StatusBar 
+  View, Text, StyleSheet, Image, TouchableOpacity, ScrollView, StatusBar, Alert 
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context'; // ✅ FIX warning
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 
-const ProductDetailScreen = ({ route, navigation }) => {
+// 1. Import AppContext để sử dụng kho lưu trữ chung (Favourite & Cart)
+import { AppContext } from '../context/AppContext';
 
-  // ✅ Nhận dữ liệu từ Home
+const ProductDetailScreen = ({ route, navigation }) => {
+  // Nhận dữ liệu từ Navigation
   const data = route?.params || {};
 
-  const pName = data.name || "Naturel Red Apple";
-  const pPrice = data.price || 4.99;
-  const pWeight = data.weight || "1kg";
-  const pImg = data.img || require('../../assets/tao.png');
+  // 2. Lấy các hàm và dữ liệu cần thiết từ Context
+  const { favoriteItems, toggleFavorite, addToCart } = useContext(AppContext);
+
+  // Chuẩn hóa dữ liệu sản phẩm
+  const product = {
+    id: data.id || data.pName || Math.random().toString(),
+    name: data.pName || data.name || "Naturel Red Apple",
+    price: data.pPrice || data.price || 4.99,
+    weight: data.pWeight || data.weight || "1kg",
+    img: data.pImg || data.img || require('../../assets/tao.png'),
+  };
 
   const [quantity, setQuantity] = useState(1);
+
+  // Kiểm tra trạng thái yêu thích
+  const isFavourite = favoriteItems.some(item => item.name === product.name);
+
+  // Hàm xử lý khi nhấn "Add To Basket"
+  const handleAddToCart = () => {
+    addToCart(product, quantity);
+    Alert.alert("Thành công", `Đã thêm ${quantity} ${product.name} vào giỏ hàng!`);
+  };
 
   return (
     <SafeAreaView style={styles.container}>
@@ -36,7 +54,7 @@ const ProductDetailScreen = ({ route, navigation }) => {
 
         {/* IMAGE */}
         <View style={styles.imageBox}>
-          <Image source={pImg} style={styles.image} resizeMode="contain" />
+          <Image source={product.img} style={styles.image} resizeMode="contain" />
 
           <View style={styles.dotContainer}>
             <View style={[styles.dot, styles.activeDot]} />
@@ -48,19 +66,23 @@ const ProductDetailScreen = ({ route, navigation }) => {
         {/* CONTENT */}
         <View style={styles.content}>
 
-          {/* NAME */}
+          {/* NAME & FAVOURITE BUTTON */}
           <View style={styles.row}>
             <View style={{ flex: 1 }}>
-              <Text style={styles.name}>{pName}</Text>
-              <Text style={styles.weight}>{pWeight}, Price</Text>
+              <Text style={styles.name}>{product.name}</Text>
+              <Text style={styles.weight}>{product.weight}, Price</Text>
             </View>
 
-            <TouchableOpacity>
-              <Ionicons name="heart-outline" size={26} color="#7C7C7C" />
+            <TouchableOpacity onPress={() => toggleFavorite(product)}>
+              <Ionicons 
+                name={isFavourite ? "heart" : "heart-outline"} 
+                size={30} 
+                color={isFavourite ? "#F3603F" : "#7C7C7C"} 
+              />
             </TouchableOpacity>
           </View>
 
-          {/* QUANTITY */}
+          {/* QUANTITY & PRICE */}
           <View style={styles.quantityRow}>
             <View style={styles.counter}>
               <TouchableOpacity onPress={() => quantity > 1 && setQuantity(quantity - 1)}>
@@ -77,7 +99,7 @@ const ProductDetailScreen = ({ route, navigation }) => {
             </View>
 
             <Text style={styles.price}>
-              ${ (pPrice * quantity).toFixed(2) }
+              ${ (product.price * quantity).toFixed(2) }
             </Text>
           </View>
 
@@ -111,7 +133,6 @@ const ProductDetailScreen = ({ route, navigation }) => {
           {/* REVIEW */}
           <View style={styles.expandRow}>
             <Text style={styles.title}>Review</Text>
-
             <View style={{ flexDirection: 'row', alignItems: 'center' }}>
               {[1,2,3,4,5].map(i => (
                 <Ionicons key={i} name="star" size={16} color="#F3603F" />
@@ -120,8 +141,11 @@ const ProductDetailScreen = ({ route, navigation }) => {
             </View>
           </View>
 
-          {/* BUTTON */}
-          <TouchableOpacity style={styles.button}>
+          {/* NÚT THÊM VÀO GIỎ HÀNG */}
+          <TouchableOpacity 
+            style={styles.button}
+            onPress={handleAddToCart}
+          >
             <Text style={styles.buttonText}>Add To Basket</Text>
           </TouchableOpacity>
 
@@ -131,19 +155,9 @@ const ProductDetailScreen = ({ route, navigation }) => {
   );
 };
 
-export default ProductDetailScreen;
-
-
-// ✅ STYLE (KHÔNG ĐƯỢC THIẾU)
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: 'white' },
-
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    padding: 20
-  },
-
+  header: { flexDirection: 'row', justifyContent: 'space-between', padding: 20 },
   imageBox: {
     backgroundColor: '#F2F3F2',
     height: 300,
@@ -152,91 +166,42 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center'
   },
-
-  image: { width: 400, height: 400 },
-
+  image: { width: '80%', height: '80%' },
   dotContainer: { flexDirection: 'row', marginTop: 10 },
-
-  dot: {
-    width: 6,
-    height: 6,
-    backgroundColor: '#B3B3B3',
-    borderRadius: 3,
-    marginHorizontal: 3
-  },
-
-  activeDot: {
-    width: 15,
-    backgroundColor: '#53B175'
-  },
-
+  dot: { width: 6, height: 6, backgroundColor: '#B3B3B3', borderRadius: 3, marginHorizontal: 3 },
+  activeDot: { width: 15, backgroundColor: '#53B175' },
   content: { padding: 25 },
-
   row: { flexDirection: 'row', justifyContent: 'space-between' },
-
-  name: { fontSize: 22, fontWeight: 'bold', color: '#181725' },
-
-  weight: { color: '#7C7C7C', marginTop: 5 },
-
-  quantityRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginTop: 25
-  },
-
+  name: { fontSize: 24, fontWeight: 'bold', color: '#181725' },
+  weight: { color: '#7C7C7C', marginTop: 5, fontSize: 16 },
+  quantityRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 25 },
   counter: { flexDirection: 'row', alignItems: 'center' },
-
   box: {
     borderWidth: 1,
     borderColor: '#E2E2E2',
-    borderRadius: 10,
+    borderRadius: 15,
     paddingHorizontal: 15,
-    paddingVertical: 8,
+    paddingVertical: 10,
     marginHorizontal: 10
   },
-
-  qty: { fontSize: 16, fontWeight: 'bold' },
-
-  price: { fontSize: 22, fontWeight: 'bold', color: '#181725' },
-
-  divider: {
-    height: 1,
-    backgroundColor: '#E2E2E2',
-    marginVertical: 15
-  },
-
-  expandRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center'
-  },
-
+  qty: { fontSize: 18, fontWeight: 'bold' },
+  price: { fontSize: 24, fontWeight: 'bold', color: '#181725' },
+  divider: { height: 1, backgroundColor: '#E2E2E2', marginVertical: 15 },
+  expandRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   title: { fontSize: 16, fontWeight: '600', color: '#181725' },
-
-  desc: { color: '#7C7C7C', marginTop: 10 },
-
-  tag: {
-    backgroundColor: '#EBEBEB',
-    borderRadius: 5,
-    paddingHorizontal: 6,
-    marginRight: 5
-  },
-
-  tagText: { fontSize: 10, color: '#7C7C7C' },
-
+  desc: { color: '#7C7C7C', marginTop: 10, lineHeight: 21 },
+  tag: { backgroundColor: '#EBEBEB', borderRadius: 5, paddingHorizontal: 6, marginRight: 5 },
+  tagText: { fontSize: 12, color: '#7C7C7C' },
   button: {
     backgroundColor: '#53B175',
-    height: 60,
-    borderRadius: 18,
+    height: 67,
+    borderRadius: 19,
     justifyContent: 'center',
     alignItems: 'center',
-    marginTop: 25
+    marginTop: 25,
+    marginBottom: 20
   },
-
-  buttonText: {
-    color: 'white',
-    fontSize: 18,
-    fontWeight: 'bold'
-  }
+  buttonText: { color: 'white', fontSize: 18, fontWeight: '600' }
 });
+
+export default ProductDetailScreen;

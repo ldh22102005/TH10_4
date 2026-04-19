@@ -1,9 +1,12 @@
-import React, { useState } from 'react';
+import React, { useState, useContext } from 'react';
 import {
   View, Text, StyleSheet, SafeAreaView, ScrollView,
-  TextInput, Image, TouchableOpacity, Dimensions
+  TextInput, Image, TouchableOpacity, Dimensions, Alert
 } from 'react-native';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+
+// 1. Import AppContext để sử dụng hàm addToCart
+import { AppContext } from '../context/AppContext';
 
 const { width } = Dimensions.get('window');
 const BANNER_WIDTH = width - 50;
@@ -11,39 +14,60 @@ const BANNER_WIDTH = width - 50;
 const HomeScreen = ({ navigation }) => {
   const [currentBannerIndex, setCurrentBannerIndex] = useState(0);
 
+  // 2. Lấy hàm addToCart từ kho dữ liệu chung
+  const { addToCart } = useContext(AppContext);
+
   const handleBannerScroll = (event) => {
     const slideSize = event.nativeEvent.layoutMeasurement.width;
     const index = event.nativeEvent.contentOffset.x / slideSize;
     setCurrentBannerIndex(Math.round(index));
   };
 
-  // ===== PRODUCT CARD (Dùng cho Exclusive & Best Selling) =====
-  const ProductCard = ({ name, weight, price, img }) => (
-    <TouchableOpacity
-      style={styles.card}
-      activeOpacity={0.8}
-      onPress={() =>
-        navigation.navigate('ProductDetail', {
-          pName: name,
-          pPrice: price,
-          pImg: img,
-          pWeight: weight
-        })
-      }
-    >
-      <Image source={img} style={styles.productImage} resizeMode="contain" />
-      <Text style={styles.productName} numberOfLines={1}>{name}</Text>
-      <Text style={styles.productWeight}>{weight}</Text>
-      <View style={styles.priceRow}>
-        <Text style={styles.productPrice}>${price}</Text>
-        <TouchableOpacity style={styles.addButton}>
-          <Ionicons name="add" size={24} color="white" />
-        </TouchableOpacity>
-      </View>
-    </TouchableOpacity>
-  );
+  // ===== PRODUCT CARD COMPONENT =====
+  const ProductCard = ({ name, weight, price, img }) => {
+    // Tạo đối tượng sản phẩm chuẩn để gửi vào giỏ hàng
+    const productData = {
+      id: name, // Tạm dùng name làm ID
+      name,
+      weight,
+      price: parseFloat(price),
+      img
+    };
 
-  // ===== CATEGORY CARD (Dùng cho Groceries - Chữ bên phải ảnh) =====
+    return (
+      <TouchableOpacity
+        style={styles.card}
+        activeOpacity={0.8}
+        onPress={() =>
+          navigation.navigate('ProductDetail', {
+            pName: name,
+            pPrice: price,
+            pImg: img,
+            pWeight: weight
+          })
+        }
+      >
+        <Image source={img} style={styles.productImage} resizeMode="contain" />
+        <Text style={styles.productName} numberOfLines={1}>{name}</Text>
+        <Text style={styles.productWeight}>{weight}</Text>
+        <View style={styles.priceRow}>
+          <Text style={styles.productPrice}>${price}</Text>
+          
+          {/* 3. NÚT DẤU CỘNG: Đã thêm sự kiện onPress */}
+          <TouchableOpacity 
+            style={styles.addButton}
+            onPress={() => {
+              addToCart(productData, 1); // Thêm 1 sản phẩm vào giỏ
+            }}
+          >
+            <Ionicons name="add" size={24} color="white" />
+          </TouchableOpacity>
+        </View>
+      </TouchableOpacity>
+    );
+  };
+
+  // ===== CATEGORY CARD COMPONENT =====
   const CategoryCard = ({ name, backgroundColor, img }) => (
     <TouchableOpacity
       style={[styles.categoryCard, { backgroundColor }]}
@@ -77,7 +101,7 @@ const HomeScreen = ({ navigation }) => {
 
         {/* BANNER */}
         <View style={styles.bannerContainer}>
-          <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} onScroll={handleBannerScroll}>
+          <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} onScroll={handleBannerScroll} scrollEventThrottle={16}>
             <Image source={require('../../assets/banner2.png')} style={styles.bannerImage} />
             <Image source={require('../../assets/banner1.png')} style={styles.bannerImage} />
           </ScrollView>
@@ -91,7 +115,7 @@ const HomeScreen = ({ navigation }) => {
         {/* 1. EXCLUSIVE OFFER */}
         <View style={styles.sectionHeaderRow}>
           <Text style={styles.sectionTitle}>Exclusive Offer</Text>
-          <Text style={styles.seeAll}>See all</Text>
+          <TouchableOpacity><Text style={styles.seeAll}>See all</Text></TouchableOpacity>
         </View>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.horizontalScroll}>
           <ProductCard name="Organic Bananas" weight="7pcs" price="4.99" img={require('../../assets/chuoi.png')} />
@@ -101,26 +125,24 @@ const HomeScreen = ({ navigation }) => {
         {/* 2. BEST SELLING */}
         <View style={styles.sectionHeaderRow}>
           <Text style={styles.sectionTitle}>Best Selling</Text>
-          <Text style={styles.seeAll}>See all</Text>
+          <TouchableOpacity><Text style={styles.seeAll}>See all</Text></TouchableOpacity>
         </View>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.horizontalScroll}>
           <ProductCard name="Bell Pepper Red" weight="1kg" price="4.99" img={require('../../assets/otchuong.jpg')} />
           <ProductCard name="Ginger" weight="250g" price="4.99" img={require('../../assets/gung.jpg')} />
         </ScrollView>
 
-        {/* 3. GROCERIES (Nằm dưới Best Selling) */}
+        {/* 3. GROCERIES */}
         <View style={styles.sectionHeaderRow}>
           <Text style={styles.sectionTitle}>Groceries</Text>
-          <Text style={styles.seeAll}>See all</Text>
+          <TouchableOpacity><Text style={styles.seeAll}>See all</Text></TouchableOpacity>
         </View>
         
-        {/* Hàng ngang các danh mục (Pulses, Rice) */}
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.horizontalScroll}>
           <CategoryCard name="Pulses" backgroundColor="#FDE4B8" img={require('../../assets/hat.png')} />
           <CategoryCard name="Rice" backgroundColor="#D3F1E0" img={require('../../assets/gao.png')} />
         </ScrollView>
 
-        {/* Các sản phẩm thuộc Groceries (Thịt bò, Gà) */}
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={[styles.horizontalScroll, { marginTop: 20 }]}>
           <ProductCard name="Beef Bone" weight="1kg" price="4.99" img={require('../../assets/thitbo.png')} />
           <ProductCard name="Broiler Chicken" weight="1kg" price="4.99" img={require('../../assets/ga.png')} />
@@ -152,7 +174,6 @@ const styles = StyleSheet.create({
   seeAll: { color: '#53B175', fontWeight: '600', fontSize: 16 },
   horizontalScroll: { paddingLeft: 25, marginTop: 15 },
   
-  // STYLE SẢN PHẨM
   card: { width: 173, height: 250, borderRadius: 18, padding: 15, marginRight: 15, borderWidth: 1, borderColor: '#E2E2E2' },
   productImage: { width: '100%', height: 100, marginBottom: 15 },
   productName: { fontSize: 16, fontWeight: 'bold' },
@@ -161,12 +182,11 @@ const styles = StyleSheet.create({
   productPrice: { fontSize: 18, fontWeight: 'bold' },
   addButton: { backgroundColor: '#53B175', borderRadius: 17, width: 45, height: 45, justifyContent: 'center', alignItems: 'center' },
 
-  // STYLE DANH MỤC (GROCERIES) - SỬA LẠI THEO HÌNH
   categoryCard: { 
-    width: 250, // Thẻ dài hơn
+    width: 250, 
     height: 105, 
     borderRadius: 18, 
-    flexDirection: 'row', // Ảnh và chữ nằm ngang
+    flexDirection: 'row', 
     alignItems: 'center', 
     paddingHorizontal: 20, 
     marginRight: 15 

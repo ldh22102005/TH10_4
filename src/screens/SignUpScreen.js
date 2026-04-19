@@ -4,7 +4,8 @@ import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 
 const { width } = Dimensions.get('window');
 
-const SignUpScreen = () => {
+// 1. Nhận props onNext (hoặc onLogin) từ IntroFlow
+const SignUpScreen = ({ onNext }) => {
   const [secureText, setSecureText] = useState(true);
 
   return (
@@ -47,19 +48,26 @@ const SignUpScreen = () => {
           </Text>
         </View>
 
-        <TouchableOpacity style={styles.signUpButton}>
-          <Text style={styles.signUpText}>Sing Up</Text>
+        <TouchableOpacity 
+          style={styles.signUpButton}
+          onPress={onNext} // 2. Nhấn Sign Up cũng có thể cho qua trang tiếp theo
+        >
+          <Text style={styles.signUpText}>Sign Up</Text>
         </TouchableOpacity>
 
         <View style={styles.footer}>
           <Text style={styles.footerText}>Already have an account? </Text>
-          <TouchableOpacity><Text style={styles.linkText}>Singup</Text></TouchableOpacity>
+          {/* 3. THÊM onPress vào đây để chuyển sang trang Login */}
+          <TouchableOpacity onPress={onNext}>
+            <Text style={styles.linkText}>Login</Text>
+          </TouchableOpacity>
         </View>
       </View>
     </SafeAreaView>
   );
 };
 
+// ... Styles giữ nguyên như cũ của bạn ...
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: 'white', width: width },
   logoContainer: { alignItems: 'center', marginTop: 20, marginBottom: 30 },
